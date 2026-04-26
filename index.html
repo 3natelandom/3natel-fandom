@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3antel Fandom | منصة الحصريات</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #6a11cb; --secondary: #2575fc; --bg: #0a0a0a; --card: #161616; --text: #e0e0e0; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        
+        /* هيدر الموقع */
+        header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; width: 100%; max-width: 500px; }
+        header h1 { margin: 0; color: var(--secondary); text-transform: uppercase; letter-spacing: 2px; }
+
+        /* صندوق النشر للمسؤولين */
+        .admin-panel { background: linear-gradient(145deg, #1e1e1e, #111); padding: 20px; border-radius: 20px; width: 90%; max-width: 450px; border: 1px solid #333; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .admin-panel h3 { margin-top: 0; color: var(--secondary); display: flex; align-items: center; gap: 10px; }
+        .input-group { display: flex; flex-direction: column; gap: 12px; }
+        input { background: #222; border: 1px solid #444; color: white; padding: 12px; border-radius: 10px; outline: none; font-size: 16px; }
+        .btn-pub { background: var(--secondary); border: none; color: white; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 16px; }
+        .btn-pub:active { transform: scale(0.95); background: var(--primary); }
+
+        /* كارت الفيديو */
+        .video-card { background: var(--card); border-radius: 20px; width: 100%; max-width: 450px; margin-bottom: 25px; border: 1px solid #333; overflow: hidden; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .video-container { background: #000; min-height: 250px; display: flex; align-items: center; justify-content: center; position: relative; }
+        
+        .card-actions { padding: 15px; border-top: 1px solid #222; display: flex; flex-direction: column; gap: 15px; }
+        .btn-like { background: #222; border: 1px solid #333; color: #888; padding: 10px 20px; border-radius: 25px; cursor: pointer; width: fit-content; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .btn-like.active { color: #ff2d55; border-color: #ff2d55; background: rgba(255, 45, 85, 0.1); }
+
+        /* منطقة التعليقات */
+        .comments-box { background: #0c0c0c; padding: 12px; border-radius: 15px; }
+        .msg-list { max-height: 120px; overflow-y: auto; margin-bottom: 10px; padding-right: 5px; }
+        .msg { background: #1e1e1e; padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; border-right: 4px solid var(--secondary); font-size: 0.9em; word-wrap: break-word; }
+        
+        .comment-input-area { display: flex; gap: 8px; }
+        .comment-input-area input { flex: 1; padding: 8px; font-size: 14px; }
+        .btn-send { background: var(--secondary); border: none; color: white; padding: 0 15px; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>3antel Fandom</h1>
+    </header>
+
+    <div class="admin-panel">
+        <h3><i class="fas fa-user-shield"></i> لوحة الإدارة</h3>
+        <div class="input-group">
+            <input type="text" id="video-path" placeholder="كود الفيديو (مثال: antelfandom/4)">
+            <button class="btn-pub" onclick="publish()">نشر الفيديو الآن 🚀</button>
+        </div>
+    </div>
+
+    <div id="feed" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        <p>جاري تحميل أحدث الفيديوهات...</p>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // 1. ضع رابط الـ Database الخاص بك هنا بدقة
+        const firebaseConfig = {
+            databaseURL: "https://fandom-ab91c-default-rtdb.firebaseio.com" 
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 2. كود التحقق المخصص (Admin Key)
+        const ADMIN_KEY = "832011mark";
+
+        // 3. دالة النشر مع التحقق
+        function publish() {
+            const pathInput = document.getElementById('video-path');
+            const path = pathInput.value.trim();
+
+            if (!path) return alert("يرجى إدخال كود الفيديو أولاً!");
+
+            const userKey = prompt("أدخل كود التحقق السري للنشر:");
+
+            if (userKey === ADMIN_KEY) {
+                db.ref('community_posts').push({
+                    path: path,
+                    time: Date.now()
+                });
+                pathInput.value = "";
+                alert("تم التحقق.. جاري النشر بنجاح! ✅");
+            } else {
+                alert("كود التحقق خاطئ! لا يمكنك النشر. ❌");
+            }
+        }
+
+        // 4. جلب المنشورات وعرضها
+        db.ref('community_posts').on('value', (snapshot) => {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = "";
+            
+            const posts = [];
+            snapshot.forEach(child => {
+                posts.unshift({ id: child.key, ...child.val() });
+            });
+
+            if (posts.length === 0) {
+                feed.innerHTML = "<p>لا توجد فيديوهات منشورة بعد.</p>";
+                return;
+            }
+
+            posts.forEach(post => {
+                const id = post.id;
+                const card = `
+                <div class="video-card">
+                    <div class="video-container">
+                        <script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-post="${post.path}" data-width="100%" data-dark="1"><\/script>
+                    </div>
+                    <div class="card-actions">
+                        <button id="l-btn-${id}" class="btn-like ${localStorage.getItem('liked_'+id)?'active':''}" onclick="like('${id}')">
+                            <i class="fas fa-heart"></i> <span id="l-count-${id}">0</span>
+                        </button>
+                        
+                        <div class="comments-box">
+                            <div class="msg-list" id="msgs-${id}"></div>
+                            <div class="comment-input-area">
+                                <input type="text" id="in-${id}" placeholder="اكتب تعليقك...">
+                                <button class="btn-send" onclick="comment('${id}')"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                
+                feed.insertAdjacentHTML('beforeend', card);
+
+                // ربط اللايكات
+                db.ref('likes/'+id).on('value', s => {
+                    const el = document.getElementById('l-count-'+id);
+                    if(el) el.innerText = s.val() || 0;
+                });
+
+                // ربط التعليقات
+                db.ref('comments/'+id).on('value', s => {
+                    const box = document.getElementById('msgs-'+id);
+                    if(box) {
+                        box.innerHTML = "";
+                        s.forEach(c => {
+                            box.innerHTML = `<div class="msg">${c.val().text}</div>` + box.innerHTML;
+                        });
+                    }
+                });
+            });
+
+            // تحديث سكريبتات تيليجرام
+            const scripts = feed.getElementsByTagName('script');
+            for (let i = 0; i < scripts.length; i++) {
+                const n = document.createElement('script');
+                n.src = scripts[i].src;
+                for (let j = 0; j < scripts[i].attributes.length; j++) {
+                    n.setAttribute(scripts[i].attributes[j].name, scripts[i].attributes[j].value);
+                }
+                scripts[i].parentNode.replaceChild(n, scripts[i]);
+            }
+        });
+
+        // 5. دالة اللايك (مرة واحدة لكل جهاز)
+        function like(id) {
+            if (localStorage.getItem('liked_'+id)) return alert("لقد تفاعلت مع هذا الفيديو مسبقاً!");
+            db.ref('likes/'+id).transaction(c => (c || 0) + 1);
+            localStorage.setItem('liked_'+id, 'true');
+            document.getElementById('l-btn-'+id).classList.add('active');
+        }
+
+        // 6. دالة إضافة تعليق
+        function comment(id) {
+            const input = document.getElementById('in-'+id);
+            const text = input.value.trim();
+            if (!text) return;
+            db.ref('comments/'+id).push({ text: text });
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
